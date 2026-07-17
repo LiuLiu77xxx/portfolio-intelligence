@@ -1,0 +1,9 @@
+[project]
+name = "portfolio-intelligence"
+version = "0.1.0"
+requires-python = ">=3.13"
+dependencies = [
+    "pandas>=3.0.3",
+    "python-dateutil>=2.9.0.post0",
+    "sqlalchemy>=2.0.51",
+]
