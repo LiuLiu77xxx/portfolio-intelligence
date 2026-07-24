@@ -2,13 +2,15 @@ from datetime import datetime
 
 from sqlalchemy import (
     Boolean,
+    Column,
     DateTime,
     ForeignKey,
     Integer,
     String,
+    Table,
     Text,
 )
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
 class Base(DeclarativeBase):
@@ -16,7 +18,30 @@ class Base(DeclarativeBase):
     pass
 
 
+
 # ==========================
+# ArticleCompany
+# ==========================
+
+article_company = Table(
+    "article_company",
+    Base.metadata,
+
+    Column(
+        "article_id",
+        ForeignKey("articles.article_id"),
+        primary_key=True,
+    ),
+
+    Column(
+        "company_id",
+        ForeignKey("companies.company_id"),
+        primary_key=True,
+    ),
+)
+
+
+# =========================
 # Company
 # ==========================
 
@@ -44,6 +69,21 @@ class Company(Base):
     status: Mapped[str | None] = mapped_column(String(50))
 
     notes: Mapped[str | None] = mapped_column(Text)
+
+    articles = relationship(
+        "Article",
+        secondary=article_company,
+        back_populates="companies",
+    )
+
+    def __repr__(self):
+        return (
+            f"<Company("
+            f"company_id='{self.company_id}', "
+            f"short_name='{self.short_name}', "
+            f"industry='{self.industry}'"
+            f")>"
+        )
 
 
 # ==========================
@@ -99,6 +139,19 @@ class Source(Base):
         nullable=True,
     )
 
+    articles = relationship(
+    "Article",
+    back_populates="source",
+    )
+
+    def __repr__(self):
+        return (
+            f"<Source("
+            f"source_id='{self.source_id}', "
+            f"source_name='{self.source_name}'"
+            f")>"
+        )
+
 
 # ==========================
 # Article
@@ -107,21 +160,120 @@ class Source(Base):
 class Article(Base):
     __tablename__ = "articles"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    # --------------------------
+    # Primary Key
+    # --------------------------
 
-    source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"))
+    id: Mapped[int] = mapped_column(
+        Integer,
+        primary_key=True,
+    )
 
-    title: Mapped[str] = mapped_column(String(500))
+    # --------------------------
+    # Business ID
+    # --------------------------
 
-    content: Mapped[str] = mapped_column(Text)
+    article_id: Mapped[str] = mapped_column(
+        String(20),
+        unique=True,
+        index=True,
+    )
 
-    url: Mapped[str | None] = mapped_column(String(1000))
+    # --------------------------
+    # Source
+    # --------------------------
 
-    published_at: Mapped[datetime | None] = mapped_column(DateTime)
+    source_id: Mapped[str] = mapped_column(
+        ForeignKey("sources.source_id"),
+        index=True,
+    )
 
-    created_at: Mapped[datetime] = mapped_column(
+    source = relationship(
+        "Source",
+        back_populates="articles",
+    )
+
+    companies = relationship(
+        "Company",
+        secondary=article_company,
+        back_populates="articles",
+    )
+
+    # --------------------------
+    # Article Information
+    # --------------------------
+
+    title: Mapped[str] = mapped_column(
+        String(500),
+    )
+
+    content: Mapped[str] = mapped_column(
+        Text,
+    )
+
+    author: Mapped[str | None] = mapped_column(
+        String(200),
+        nullable=True,
+    )
+
+    url: Mapped[str] = mapped_column(
+        String(1000),
+        unique=True,
+    )
+
+    publish_time: Mapped[datetime | None] = mapped_column(
+        DateTime,
+        nullable=True,
+        index=True,
+    )
+    
+    language: Mapped[str] = mapped_column(
+        String(10),
+        default="zh",
+     )
+
+    # --------------------------
+    # Deduplication
+    # --------------------------
+
+    article_hash: Mapped[str] = mapped_column(
+        String(64),
+        unique=True,
+        index=True,
+    )
+
+    # --------------------------
+    # Pipeline Status
+    # --------------------------
+
+    status: Mapped[str] = mapped_column(
+        String(20),
+        default="new",
+    )
+
+    # --------------------------
+    # Timestamp
+    # --------------------------
+
+    collected_at: Mapped[datetime] = mapped_column(
         DateTime,
         default=datetime.utcnow,
+    )
+
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow,
+    )
+
+    def __repr__(self):
+        return (
+        f"<Article("
+        f"article_id='{self.article_id}', "
+        f"title='{self.title}', "
+        f"source_id='{self.source_id}', "
+        f"status='{self.status}'"
+        f")>"
     )
 
 
@@ -134,12 +286,12 @@ class Mention(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
-    article_id: Mapped[int] = mapped_column(
-        ForeignKey("articles.id")
+    article_id: Mapped[str] = mapped_column(
+        ForeignKey("articles.article_id")
     )
 
-    company_id: Mapped[int] = mapped_column(
-        ForeignKey("companies.id")
+    company_id: Mapped[str] = mapped_column(
+        ForeignKey("companies.company_id")
     )
 
 

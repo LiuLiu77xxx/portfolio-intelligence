@@ -3,7 +3,10 @@ name = "portfolio-intelligence"
 version = "0.1.0"
 requires-python = ">=3.13"
 dependencies = [
+    "beautifulsoup4>=4.15.0",
+    "feedparser>=6.0.12",
     "pandas>=3.0.3",
     "python-dateutil>=2.9.0.post0",
+    "requests>=2.34.2",
     "sqlalchemy>=2.0.51",
 ]
